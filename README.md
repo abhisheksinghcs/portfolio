@@ -10,6 +10,7 @@
 * **[GenAI Observability Model](./content/observability.md)** — Telemetry pipelines, token tracking, and behavioral threat detection integrated with SIEM.
 * **[OpenTelemetry, Agent 365, and Security Observability](./content/otel-agent-365-security-observability.md)** — Self-service explainer and discussion guide connecting OTel runtime telemetry, Agent 365, and Defender XDR security context.
 * **[The Secure Agent Lifecycle: From Prototype to Production](./content/agent-lifecycle.md)** — Practical, build-order companion series to the RFCs above: define, identify, build, connect, authorize, observe and operate an agent. All six parts published.
+* **[The Identity Chain: Foundry Hosted Agent, AKS MCP Gateway, and Agent 365 Governance](./content/identity-chain-foundry-litellm-agent365.md)** — Working proof of concept preserving a signed-in user's identity through two OBO exchanges, with zero-secret AKS-to-Foundry workload authentication, Agent 365 tool-call governance, fail-closed middleware, and lessons learned. Sanitized.
 * **[Publications & Thought Leadership](./content/publications.md)** — Whitepapers on securing generative AI, threat vectors, and defense strategies.
 * **[Customer Impact Stories](./content/impact-stories.md)** — Enterprise case studies across financial services, telco, and regulated public sector accounts ($50M+ pipeline scope).
 
