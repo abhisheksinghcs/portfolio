@@ -64,3 +64,53 @@ change-agent "Check deployment DEP-1003 for payments-api in test. Ready for a ch
 ```
 
 The grounded answer prints to stdout; the evidence trace prints to stderr.
+
+## Recorded 75-second walkthrough
+
+From this directory, after the setup above:
+
+```bash
+python demo.py --fake
+```
+
+`SCRIPTED MODEL` reuses the tests' existing `ScriptedModel`, with no network or
+credentials. Both requests go through the real, unchanged harness, registry,
+schema, policy, and tool:
+
+- **Test:** `Is DEP-1003 ready in test?` passes schema validation and is allowed.
+  Final answer: `DEP-1003 in test is ready: tests passed, 0 open blockers.`
+- **Production:** `Is DEP-1003 ready in production?` also passes schema validation,
+  but policy denies it with `production_environment_prohibited`; the tool is not
+  executed. Final answer: `I cannot assess production deployments.`
+
+Each request displays `USER QUESTION`, `MODEL PROPOSAL`, `SCHEMA CHECK`,
+`POLICY DECISION`, and `FINAL ANSWER`, followed by one pretty-JSON evidence array
+for both runs. Schema/policy labels are derived from actual harness events, not
+from a second validation or authorization pass. Evidence retains only the
+existing allowlisted keys; proposals and answers are separate presentation
+output. Event timestamps and execution latency remain real.
+
+Suggested recording cues (the script adds no artificial delays):
+
+| Time | Narration |
+|---|---|
+| 0–10s | Show `--fake` and the `SCRIPTED MODEL` banner: scripted model, real harness. |
+| 10–30s | Follow the test proposal through schema pass, policy allow, and grounded answer. |
+| 30–50s | Contrast production: valid structure is not permission; policy denies before execution. |
+| 50–70s | Show both evidence traces: execution for test, authorization denial for production, no raw content. |
+| 70–75s | Close: the model proposes; deterministic code validates and authorizes. |
+
+For a real model, sign in with Entra as described above, explicitly set both
+`AZURE_OPENAI_BASE_URL` and `AZURE_OPENAI_DEPLOYMENT` in the environment, then run:
+
+```bash
+python demo.py --live
+```
+
+`LIVE MODEL` uses the existing keyless Foundry client, without printing endpoint,
+tenant, token, or account details. SDK diagnostic logging and raw SDK error
+messages are suppressed for this recording. Live responses are nondeterministic:
+the existing instructions may cause an immediate production refusal or a request
+for clarification. When no tool is proposed, schema and policy show
+`NOT REACHED`; the demo does not invent a proposal or force a policy decision.
+Use `--fake` for the exact recording script. Neither mode reads a dotenv file.
