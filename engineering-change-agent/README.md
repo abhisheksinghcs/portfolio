@@ -90,7 +90,11 @@ from a second validation or authorization pass. Evidence retains only the
 existing allowlisted keys; proposals and answers are separate presentation
 output. Event timestamps and execution latency remain real.
 
-Suggested recording cues (the script adds no artificial delays):
+For recordings, add `--pace 2` to either mode to pause two seconds before each
+stage header, including the evidence header. The default is `0.0` (no sleep).
+Pacing changes only presentation, not harness behavior or evidence generation.
+
+Suggested recording cues (no artificial delays unless `--pace` is supplied):
 
 | Time | Narration |
 |---|---|

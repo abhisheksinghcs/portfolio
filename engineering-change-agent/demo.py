@@ -6,9 +6,11 @@ import argparse
 from collections.abc import Callable
 import json
 import logging
+from math import isfinite
 import os
 from pathlib import Path
 import sys
+import time
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -19,6 +21,16 @@ from change_agent.model_client import ChatModel, FoundryChatModel, ModelConfig
 from change_agent.models import ExecutionContext
 from change_agent.policy import Policy
 from change_agent.tool_registry import default_registry
+
+# Presentation-only pacing; never passed to the harness or its dependencies.
+_PACE_SECONDS: float = 0.0
+
+
+def _pace_seconds(value: str) -> float:
+    seconds = float(value)
+    if not isfinite(seconds) or seconds < 0:
+        raise argparse.ArgumentTypeError("pace must be a finite, non-negative number")
+    return seconds
 
 
 class RecordingModel:
@@ -37,6 +49,8 @@ class RecordingModel:
 
 
 def _header(title: str) -> None:
+    if _PACE_SECONDS > 0:
+        time.sleep(_PACE_SECONDS)
     print(f"\n=== {title} ===", flush=True)
 
 
@@ -145,11 +159,20 @@ def _walkthrough(model_factory: Callable[[str], ChatModel]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global _PACE_SECONDS
+
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fake", action="store_true", help="Scripted model; no network")
     mode.add_argument("--live", action="store_true", help="Keyless Entra / Foundry model")
+    parser.add_argument(
+        "--pace",
+        type=_pace_seconds,
+        default=0.0,
+        help="Seconds to pause before each stage header (for recordings only)",
+    )
     args = parser.parse_args(argv)
+    _PACE_SECONDS = args.pace
 
     if args.fake:
         print("SCRIPTED MODEL")

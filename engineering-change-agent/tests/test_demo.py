@@ -147,3 +147,53 @@ def test_live_errors_do_not_print_sdk_diagnostics(demo, monkeypatch, capsys) -> 
     assert "LIVE MODEL ERROR" in captured.err
     assert "private-" not in captured.out + captured.err
     assert logging.root.manager.disable == previous_logging_disable
+
+
+@pytest.fixture
+def pacing_demo(demo, monkeypatch):
+    monkeypatch.setattr(demo, "_PACE_SECONDS", 0.0)
+    return demo
+
+
+def _normalize_demo_output(output: str) -> str:
+    transcript, evidence_json = output.split("\n=== EVIDENCE EVENTS ===\n")
+    events = json.loads(evidence_json)
+    # Real timestamps and execution latency differ even between unpaced runs.
+    for event in events:
+        event["timestamp"] = "<timestamp>"
+        if "latency_ms" in event:
+            event["latency_ms"] = 0.0
+    return transcript + "\n=== EVIDENCE EVENTS ===\n" + json.dumps(events, indent=2)
+
+
+def test_default_pace_never_sleeps(pacing_demo, monkeypatch, capsys) -> None:
+    sleeps: list[float] = []
+    monkeypatch.setattr(pacing_demo.time, "sleep", sleeps.append)
+
+    assert pacing_demo.main(["--fake"]) == 0
+    assert sleeps == []
+
+
+def test_pace_sleeps_once_per_header_without_changing_output(
+    pacing_demo, monkeypatch, capsys
+) -> None:
+    sleeps: list[float] = []
+    monkeypatch.setattr(pacing_demo.time, "sleep", sleeps.append)
+    assert pacing_demo.main(["--fake"]) == 0
+    unpaced = capsys.readouterr()
+    assert pacing_demo.main(["--fake", "--pace", "2"]) == 0
+    paced = capsys.readouterr()
+
+    header_count = sum(line.startswith("=== ") for line in paced.out.splitlines())
+    assert header_count == 11
+    assert sleeps == [2.0] * header_count
+    assert _normalize_demo_output(paced.out) == _normalize_demo_output(unpaced.out)
+    assert paced.err == unpaced.err == ""
+
+
+def test_negative_pace_is_an_argparse_error(pacing_demo, capsys) -> None:
+    with pytest.raises(SystemExit) as exc:
+        pacing_demo.main(["--fake", "--pace", "-1"])
+
+    assert exc.value.code == 2
+    assert "error: argument --pace:" in capsys.readouterr().err
